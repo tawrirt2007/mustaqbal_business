@@ -5,17 +5,68 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
-  workflow_dispatch:  # تشغيل يدوي
+  workflow_dispatch:
 
 jobs:
+  prepare-assets:
+    name: Prepare Assets (SVG to PNG + Download Fonts)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick inkscape wget unzip
+
+      - name: Download Tajawal fonts from Google Fonts
+        run: |
+          mkdir -p assets/fonts
+          cd assets/fonts
+          # تحميل خط Tajawal من Google Fonts
+          wget -q "https://github.com/google/fonts/raw/main/ofl/tajawal/Tajawal-%5Bwght%5D.ttf" -O Tajawal-Variable.ttf
+          # استخراج الأوزان الثابتة للتوافق
+          # نستخدم variable font كبديل، أو نحمل الملفات الثابتة
+          for weight in Black Bold ExtraBold ExtraLight Light Medium Regular; do
+            wget -q "https://github.com/google/fonts/raw/main/ofl/tajawal/static/Tajawal-${weight}.ttf" -O "Tajawal-${weight}.ttf" 2>/dev/null || echo "Could not download ${weight}, using variable font"
+          done
+          ls -la
+
+      - name: Convert icons (SVG to PNG)
+        run: |
+          # أيقونة التطبيق (512x512)
+          inkscape assets/icons/icon.svg -w 512 -h 512 -o assets/icon.png
+
+          # Presplash (1080x1920)
+          inkscape assets/presplash.svg -w 1080 -h 1920 -o assets/presplash.png
+
+          # التحقق
+          ls -la assets/icon.png assets/presplash.png
+          file assets/icon.png assets/presplash.png
+
+      - name: Upload prepared assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: prepared-assets
+          path: assets/
+          retention-days: 1
+
   build:
     name: Build APK & AAB
     runs-on: ubuntu-latest
+    needs: prepare-assets
     timeout-minutes: 60
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Download prepared assets
+        uses: actions/download-artifact@v4
+        with:
+          name: prepared-assets
+          path: assets/
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -96,35 +147,3 @@ jobs:
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  # وظيفة لتحويل SVG إلى PNG للأيقونات
-  prepare-assets:
-    name: Prepare Assets (SVG to PNG)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install imagemagick & inkscape
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y imagemagick inkscape
-
-      - name: Convert icons
-        run: |
-          # أيقونة التطبيق (512x512)
-          inkscape assets/icons/icon.svg -w 512 -h 512 -o assets/icon.png
-
-          # Presplash (1080x1920)
-          inkscape assets/presplash.svg -w 1080 -h 1920 -o assets/presplash.png
-
-          # نسخ الخطوط
-          mkdir -p assets/fonts
-          cp mustaqbal_business/assets/fonts/Tajawal-*.ttf assets/fonts/
-
-      - name: Upload prepared assets
-        uses: actions/upload-artifact@v4
-        with:
-          name: prepared-assets
-          path: assets/
-          retention-days: 1
