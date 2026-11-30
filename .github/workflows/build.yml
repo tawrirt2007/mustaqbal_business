@@ -18,32 +18,61 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick inkscape wget unzip
+          sudo apt-get install -y imagemagick inkscape wget unzip fontconfig
 
-      - name: Download Tajawal fonts from Google Fonts
+      - name: Download Tajawal fonts (reliable source)
         run: |
           mkdir -p assets/fonts
           cd assets/fonts
-          # تحميل خط Tajawal من Google Fonts
-          wget -q "https://github.com/google/fonts/raw/main/ofl/tajawal/Tajawal-%5Bwght%5D.ttf" -O Tajawal-Variable.ttf
-          # استخراج الأوزان الثابتة للتوافق
-          # نستخدم variable font كبديل، أو نحمل الملفات الثابتة
+
+          # تحميل من Google Fonts API (أكثر موثوقية)
+          # Variable font (يحتوي جميع الأوزان)
+          wget -q "https://github.com/google/fonts/raw/main/ofl/tajawal/Tajawal%5Bwght%5D.ttf" -O Tajawal-Variable.ttf || echo "Variable font download failed"
+
+          # الأوزان الثابتة - روابط مباشرة من GitHub google/fonts
+          base_url="https://github.com/google/fonts/raw/main/ofl/tajawal/static"
           for weight in Black Bold ExtraBold ExtraLight Light Medium Regular; do
-            wget -q "https://github.com/google/fonts/raw/main/ofl/tajawal/static/Tajawal-${weight}.ttf" -O "Tajawal-${weight}.ttf" 2>/dev/null || echo "Could not download ${weight}, using variable font"
+            wget -q "${base_url}/Tajawal-${weight}.ttf" -O "Tajawal-${weight}.ttf" 2>/dev/null || echo "Could not download ${weight}"
           done
-          ls -la
-
-      - name: Convert icons (SVG to PNG)
-        run: |
-          # أيقونة التطبيق (512x512)
-          inkscape assets/icons/icon.svg -w 512 -h 512 -o assets/icon.png
-
-          # Presplash (1080x1920)
-          inkscape assets/presplash.svg -w 1080 -h 1920 -o assets/presplash.png
 
           # التحقق
-          ls -la assets/icon.png assets/presplash.png
-          file assets/icon.png assets/presplash.png
+          echo "=== Fonts downloaded ==="
+          ls -la *.ttf
+
+          # إنشاء روابط رمزية للتوافق مع الكود
+          cp Tajawal-Regular.ttf Tajawal-Regular.ttf 2>/dev/null || true
+
+          # إذا فشل التحميل، استخدم variable font كبديل
+          if [ ! -f "Tajawal-Regular.ttf" ] && [ -f "Tajawal-Variable.ttf" ]; then
+            cp Tajawal-Variable.ttf Tajawal-Regular.ttf
+            cp Tajawal-Variable.ttf Tajawal-Bold.ttf
+            cp Tajawal-Variable.ttf Tajawal-Light.ttf
+            cp Tajawal-Variable.ttf Tajawal-Medium.ttf
+            echo "Using variable font as fallback for all weights"
+          fi
+
+      - name: Convert icons (SVG to PNG) with debugging
+        run: |
+          set -e
+          echo "=== Converting icon.svg ==="
+          inkscape --version
+          inkscape assets/icons/icon.svg -w 512 -h 512 -o assets/icon.png
+          echo "Icon converted: $(ls -la assets/icon.png)"
+          file assets/icon.png
+
+          echo "=== Converting presplash.svg ==="
+          inkscape assets/presplash.svg -w 1080 -h 1920 -o assets/presplash.png
+          echo "Presplash converted: $(ls -la assets/presplash.png)"
+          file assets/presplash.png
+
+      - name: Verify assets
+        run: |
+          echo "=== Final assets ==="
+          find assets -type f -name "*.png" -o -name "*.ttf" | xargs ls -la
+          echo "=== Icon check ==="
+          identify assets/icon.png 2>/dev/null || file assets/icon.png
+          echo "=== Presplash check ==="
+          identify assets/presplash.png 2>/dev/null || file assets/presplash.png
 
       - name: Upload prepared assets
         uses: actions/upload-artifact@v4
@@ -56,7 +85,7 @@ jobs:
     name: Build APK & AAB
     runs-on: ubuntu-latest
     needs: prepare-assets
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout code
@@ -67,6 +96,11 @@ jobs:
         with:
           name: prepared-assets
           path: assets/
+
+      - name: Verify downloaded assets
+        run: |
+          echo "=== Downloaded assets ==="
+          find assets -type f | xargs ls -la
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -101,6 +135,12 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install buildozer==1.6.0
+
+      - name: Debug buildozer.spec
+        run: |
+          cat buildozer.spec
+          echo "=== Python packages ==="
+          pip list | grep -E "(kivy|kivymd|arabic|bidi|cryptography)"
 
       - name: Create keystore (for release builds)
         if: github.event_name != 'pull_request'
