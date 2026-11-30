@@ -11,7 +11,7 @@ jobs:
   build:
     name: Build APK & AAB
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
 
     steps:
       - name: Checkout code
@@ -41,7 +41,6 @@ jobs:
         run: |
           echo "=== Checking local fonts ==="
           ls -la assets/fonts/
-          # إذا لم توجد، نحمّل كخيار أخير
           if [ ! -f "assets/fonts/Tajawal-Regular.ttf" ]; then
             echo "Local fonts not found, downloading fallback..."
             mkdir -p assets/fonts
@@ -80,6 +79,17 @@ jobs:
           pip install --upgrade pip
           pip install buildozer==1.6.0
 
+      - name: Debug environment
+        run: |
+          echo "=== Python version ==="
+          python3 --version
+          echo "=== Java version ==="
+          java -version
+          echo "=== Buildozer version ==="
+          buildozer --version
+          echo "=== Buildozer spec ==="
+          cat buildozer.spec
+
       - name: Create keystore
         if: github.event_name != 'pull_request'
         run: |
@@ -91,9 +101,9 @@ jobs:
             -dname "CN=Mustaqbal Business, OU=Development, O=Mustaqbal, L=Nador, S=Oriental, C=MA" \
             -noprompt
 
-      - name: Build Debug APK
+      - name: Build Debug APK (with verbose output)
         run: |
-          buildozer android debug
+          buildozer -v android debug 2>&1 | tail -100
 
       - name: Build Release AAB
         if: github.event_name != 'pull_request'
