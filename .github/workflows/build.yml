@@ -22,56 +22,62 @@ jobs:
 
       - name: Download Tajawal fonts (reliable source)
         run: |
+          set -e
           mkdir -p assets/fonts
           cd assets/fonts
 
-          # تحميل من Google Fonts API (أكثر موثوقية)
-          # Variable font (يحتوي جميع الأوزان)
-          wget -q "https://github.com/google/fonts/raw/main/ofl/tajawal/Tajawal%5Bwght%5D.ttf" -O Tajawal-Variable.ttf || echo "Variable font download failed"
+          # استخدام gfont أو تحميل مباشر من releases
+          # مصدر موثوق: GitHub google/fonts repo
+          echo "Downloading Tajawal fonts..."
 
-          # الأوزان الثابتة - روابط مباشرة من GitHub google/fonts
-          base_url="https://github.com/google/fonts/raw/main/ofl/tajawal/static"
-          for weight in Black Bold ExtraBold ExtraLight Light Medium Regular; do
-            wget -q "${base_url}/Tajawal-${weight}.ttf" -O "Tajawal-${weight}.ttf" 2>/dev/null || echo "Could not download ${weight}"
+          # Variable font (يحتوي جميع الأوزان) - رابط صحيح
+          wget -q "https://github.com/google/fonts/raw/main/ofl/tajawal/Tajawal%5Bwght%5D.ttf" -O Tajawal-Variable.ttf || echo "Variable font failed"
+
+          # الأوزان الثابتة - روابط صحيحة
+          base="https://github.com/google/fonts/raw/main/ofl/tajawal/static"
+          for w in Black Bold ExtraBold ExtraLight Light Medium Regular; do
+            wget -q "$base/Tajawal-$w.ttf" -O "Tajawal-$w.ttf" 2>/dev/null || echo "Failed: $w"
           done
 
-          # التحقق
-          echo "=== Fonts downloaded ==="
-          ls -la *.ttf
-
-          # إنشاء روابط رمزية للتوافق مع الكود
-          cp Tajawal-Regular.ttf Tajawal-Regular.ttf 2>/dev/null || true
-
-          # إذا فشل التحميل، استخدم variable font كبديل
-          if [ ! -f "Tajawal-Regular.ttf" ] && [ -f "Tajawal-Variable.ttf" ]; then
-            cp Tajawal-Variable.ttf Tajawal-Regular.ttf
-            cp Tajawal-Variable.ttf Tajawal-Bold.ttf
-            cp Tajawal-Variable.ttf Tajawal-Light.ttf
-            cp Tajawal-Variable.ttf Tajawal-Medium.ttf
-            echo "Using variable font as fallback for all weights"
+          # Fallback: إذا فشل التحميل، استخدم variable font للجميع
+          if [ ! -f "Tajawal-Regular.ttf" ] || [ ! -s "Tajawal-Regular.ttf" ]; then
+            echo "Using variable font as fallback..."
+            if [ -f "Tajawal-Variable.ttf" ] && [ -s "Tajawal-Variable.ttf" ]; then
+              cp Tajawal-Variable.ttf Tajawal-Regular.ttf
+              cp Tajawal-Variable.ttf Tajawal-Bold.ttf
+              cp Tajawal-Variable.ttf Tajawal-Light.ttf
+              cp Tajawal-Variable.ttf Tajawal-Medium.ttf
+              cp Tajawal-Variable.ttf Tajawal-ExtraBold.ttf
+              cp Tajawal-Variable.ttf Tajawal-ExtraLight.ttf
+              cp Tajawal-Variable.ttf Tajawal-Black.ttf
+            else
+              echo "ERROR: No fonts available!"
+              exit 1
+            fi
           fi
 
-      - name: Convert icons (SVG to PNG) with debugging
+          echo "=== Fonts ready ==="
+          ls -la *.ttf
+
+      - name: Convert icons (SVG to PNG)
         run: |
           set -e
           echo "=== Converting icon.svg ==="
           inkscape --version
           inkscape assets/icons/icon.svg -w 512 -h 512 -o assets/icon.png
-          echo "Icon converted: $(ls -la assets/icon.png)"
+          echo "Icon: $(ls -la assets/icon.png)"
           file assets/icon.png
 
           echo "=== Converting presplash.svg ==="
           inkscape assets/presplash.svg -w 1080 -h 1920 -o assets/presplash.png
-          echo "Presplash converted: $(ls -la assets/presplash.png)"
+          echo "Presplash: $(ls -la assets/presplash.png)"
           file assets/presplash.png
 
       - name: Verify assets
         run: |
           echo "=== Final assets ==="
-          find assets -type f -name "*.png" -o -name "*.ttf" | xargs ls -la
-          echo "=== Icon check ==="
+          find assets -type f \( -name "*.png" -o -name "*.ttf" \) | xargs ls -la
           identify assets/icon.png 2>/dev/null || file assets/icon.png
-          echo "=== Presplash check ==="
           identify assets/presplash.png 2>/dev/null || file assets/presplash.png
 
       - name: Upload prepared assets
@@ -135,12 +141,6 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install buildozer==1.6.0
-
-      - name: Debug buildozer.spec
-        run: |
-          cat buildozer.spec
-          echo "=== Python packages ==="
-          pip list | grep -E "(kivy|kivymd|arabic|bidi|cryptography)"
 
       - name: Create keystore (for release builds)
         if: github.event_name != 'pull_request'
