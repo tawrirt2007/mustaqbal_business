@@ -35,28 +35,24 @@ jobs:
             gstreamer1.0-{omx,alsa} python3-dev build-essential \
             libsqlite3-dev libbz2-dev libreadline-dev libssl-dev \
             libffi-dev liblzma-dev libncursesw5-dev \
-            imagemagick inkscape wget fontconfig
+            imagemagick inkscape fontconfig
 
-      - name: Download Tajawal fonts (simple & reliable)
+      - name: Verify local fonts exist
         run: |
-          set -e
-          mkdir -p assets/fonts
-          cd assets/fonts
-
-          # تحميل variable font من Google Fonts (رابط مؤكد يعمل)
-          wget -q "https://github.com/google/fonts/raw/main/ofl/tajawal/Tajawal%5Bwght%5D.ttf" -O Tajawal-Variable.ttf
-
-          # نسخ للجميع (variable font يعمل لكل الأوزان)
-          cp Tajawal-Variable.ttf Tajawal-Regular.ttf
-          cp Tajawal-Variable.ttf Tajawal-Bold.ttf
-          cp Tajawal-Variable.ttf Tajawal-Light.ttf
-          cp Tajawal-Variable.ttf Tajawal-Medium.ttf
-          cp Tajawal-Variable.ttf Tajawal-ExtraBold.ttf
-          cp Tajawal-Variable.ttf Tajawal-ExtraLight.ttf
-          cp Tajawal-Variable.ttf Tajawal-Black.ttf
-
-          echo "Fonts ready:"
-          ls -la *.ttf
+          echo "=== Checking local fonts ==="
+          ls -la assets/fonts/
+          # إذا لم توجد، نحمّل كخيار أخير
+          if [ ! -f "assets/fonts/Tajawal-Regular.ttf" ]; then
+            echo "Local fonts not found, downloading fallback..."
+            mkdir -p assets/fonts
+            cd assets/fonts
+            wget -q "https://github.com/google/fonts/raw/main/ofl/tajawal/Tajawal%5Bwght%5D.ttf" -O Tajawal-Variable.ttf
+            cp Tajawal-Variable.ttf Tajawal-Regular.ttf
+            cp Tajawal-Variable.ttf Tajawal-Bold.ttf
+            cp Tajawal-Variable.ttf Tajawal-Light.ttf
+            cp Tajawal-Variable.ttf Tajawal-Medium.ttf
+          fi
+          ls -la assets/fonts/
 
       - name: Convert icons (SVG to PNG)
         run: |
