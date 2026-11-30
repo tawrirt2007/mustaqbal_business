@@ -8,105 +8,14 @@ on:
   workflow_dispatch:
 
 jobs:
-  prepare-assets:
-    name: Prepare Assets (SVG to PNG + Download Fonts)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y imagemagick inkscape wget unzip fontconfig
-
-      - name: Download Tajawal fonts (reliable source)
-        run: |
-          set -e
-          mkdir -p assets/fonts
-          cd assets/fonts
-
-          # استخدام gfont أو تحميل مباشر من releases
-          # مصدر موثوق: GitHub google/fonts repo
-          echo "Downloading Tajawal fonts..."
-
-          # Variable font (يحتوي جميع الأوزان) - رابط صحيح
-          wget -q "https://github.com/google/fonts/raw/main/ofl/tajawal/Tajawal%5Bwght%5D.ttf" -O Tajawal-Variable.ttf || echo "Variable font failed"
-
-          # الأوزان الثابتة - روابط صحيحة
-          base="https://github.com/google/fonts/raw/main/ofl/tajawal/static"
-          for w in Black Bold ExtraBold ExtraLight Light Medium Regular; do
-            wget -q "$base/Tajawal-$w.ttf" -O "Tajawal-$w.ttf" 2>/dev/null || echo "Failed: $w"
-          done
-
-          # Fallback: إذا فشل التحميل، استخدم variable font للجميع
-          if [ ! -f "Tajawal-Regular.ttf" ] || [ ! -s "Tajawal-Regular.ttf" ]; then
-            echo "Using variable font as fallback..."
-            if [ -f "Tajawal-Variable.ttf" ] && [ -s "Tajawal-Variable.ttf" ]; then
-              cp Tajawal-Variable.ttf Tajawal-Regular.ttf
-              cp Tajawal-Variable.ttf Tajawal-Bold.ttf
-              cp Tajawal-Variable.ttf Tajawal-Light.ttf
-              cp Tajawal-Variable.ttf Tajawal-Medium.ttf
-              cp Tajawal-Variable.ttf Tajawal-ExtraBold.ttf
-              cp Tajawal-Variable.ttf Tajawal-ExtraLight.ttf
-              cp Tajawal-Variable.ttf Tajawal-Black.ttf
-            else
-              echo "ERROR: No fonts available!"
-              exit 1
-            fi
-          fi
-
-          echo "=== Fonts ready ==="
-          ls -la *.ttf
-
-      - name: Convert icons (SVG to PNG)
-        run: |
-          set -e
-          echo "=== Converting icon.svg ==="
-          inkscape --version
-          inkscape assets/icons/icon.svg -w 512 -h 512 -o assets/icon.png
-          echo "Icon: $(ls -la assets/icon.png)"
-          file assets/icon.png
-
-          echo "=== Converting presplash.svg ==="
-          inkscape assets/presplash.svg -w 1080 -h 1920 -o assets/presplash.png
-          echo "Presplash: $(ls -la assets/presplash.png)"
-          file assets/presplash.png
-
-      - name: Verify assets
-        run: |
-          echo "=== Final assets ==="
-          find assets -type f \( -name "*.png" -o -name "*.ttf" \) | xargs ls -la
-          identify assets/icon.png 2>/dev/null || file assets/icon.png
-          identify assets/presplash.png 2>/dev/null || file assets/presplash.png
-
-      - name: Upload prepared assets
-        uses: actions/upload-artifact@v4
-        with:
-          name: prepared-assets
-          path: assets/
-          retention-days: 1
-
   build:
     name: Build APK & AAB
     runs-on: ubuntu-latest
-    needs: prepare-assets
     timeout-minutes: 90
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Download prepared assets
-        uses: actions/download-artifact@v4
-        with:
-          name: prepared-assets
-          path: assets/
-
-      - name: Verify downloaded assets
-        run: |
-          echo "=== Downloaded assets ==="
-          find assets -type f | xargs ls -la
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -125,7 +34,40 @@ jobs:
             gstreamer1.0-plugins-{bad,base,good,ugly} \
             gstreamer1.0-{omx,alsa} python3-dev build-essential \
             libsqlite3-dev libbz2-dev libreadline-dev libssl-dev \
-            libffi-dev liblzma-dev libncursesw5-dev
+            libffi-dev liblzma-dev libncursesw5-dev \
+            imagemagick inkscape wget fontconfig
+
+      - name: Download Tajawal fonts (simple & reliable)
+        run: |
+          set -e
+          mkdir -p assets/fonts
+          cd assets/fonts
+
+          # تحميل variable font من Google Fonts (رابط مؤكد يعمل)
+          wget -q "https://github.com/google/fonts/raw/main/ofl/tajawal/Tajawal%5Bwght%5D.ttf" -O Tajawal-Variable.ttf
+
+          # نسخ للجميع (variable font يعمل لكل الأوزان)
+          cp Tajawal-Variable.ttf Tajawal-Regular.ttf
+          cp Tajawal-Variable.ttf Tajawal-Bold.ttf
+          cp Tajawal-Variable.ttf Tajawal-Light.ttf
+          cp Tajawal-Variable.ttf Tajawal-Medium.ttf
+          cp Tajawal-Variable.ttf Tajawal-ExtraBold.ttf
+          cp Tajawal-Variable.ttf Tajawal-ExtraLight.ttf
+          cp Tajawal-Variable.ttf Tajawal-Black.ttf
+
+          echo "Fonts ready:"
+          ls -la *.ttf
+
+      - name: Convert icons (SVG to PNG)
+        run: |
+          set -e
+          echo "Converting icon.svg..."
+          inkscape assets/icons/icon.svg -w 512 -h 512 -o assets/icon.png
+          echo "Icon: $(ls -la assets/icon.png)"
+
+          echo "Converting presplash.svg..."
+          inkscape assets/presplash.svg -w 1080 -h 1920 -o assets/presplash.png
+          echo "Presplash: $(ls -la assets/presplash.png)"
 
       - name: Cache Buildozer
         uses: actions/cache@v4
@@ -142,7 +84,7 @@ jobs:
           pip install --upgrade pip
           pip install buildozer==1.6.0
 
-      - name: Create keystore (for release builds)
+      - name: Create keystore
         if: github.event_name != 'pull_request'
         run: |
           keytool -genkey -v -keystore mustaqbal.keystore \
