@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#006D77"/>
+      <stop offset="100%" stop-color="#00A8A8"/>
+    </linearGradient>
+    <linearGradient id="iconGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D4A537"/>
+      <stop offset="100%" stop-color="#F4D03F"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- الخلفية الدائرية -->
+  <circle cx="256" cy="256" r="240" fill="url(#bgGradient)"/>
+
+  <!-- أيقونة المتجر/العمل -->
+  <g transform="translate(256, 256)" filter="url(#glow)">
+    <!-- المبنى -->
+    <path d="M-100,40 L-100,-80 L-60,-100 L60,-100 L100,-80 L100,40 Z"
+          fill="url(#iconGradient)" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+
+    <!-- سقف المبنى -->
+    <path d="M-100,-80 L0,-140 L100,-80" fill="rgba(212,175,55,0.9)"/>
+
+    <!-- باب المتجر -->
+    <rect x="-20" y="0" width="40" height="80" rx="5" fill="rgba(255,255,255,0.15)" stroke="rgba(212,175,55,0.5)" stroke-width="1"/>
+    <rect x="-5" y="20" width="10" height="60" rx="2" fill="rgba(212,175,55,0.8)"/>
+
+    <!-- نوافذ -->
+    <rect x="-70" y="-40" width="30" height="30" rx="3" fill="rgba(255,255,255,0.2)" stroke="rgba(212,175,55,0.5)" stroke-width="1"/>
+    <rect x="40" y="-40" width="30" height="30" rx="3" fill="rgba(255,255,255,0.2)" stroke="rgba(212,175,55,0.5)" stroke-width="1"/>
+    <rect x="-70" y="10" width="30" height="30" rx="3" fill="rgba(255,255,255,0.15)" stroke="rgba(212,175,55,0.3)" stroke-width="1"/>
+    <rect x="40" y="10" width="30" height="30" rx="3" fill="rgba(255,255,255,0.15)" stroke="rgba(212,175,55,0.3)" stroke-width="1"/>
+
+    <!-- علامة "ب" بالعربية للدلالة على "بيزنس" -->
+    <text x="0" y="50" text-anchor="middle" font-family="Tajawal, Amiri, Arial" font-size="80" font-weight="bold" fill="url(#iconGradient)">ب</text>
+    <text x="0" y="85" text-anchor="middle" font-family="Tajawal, Arial" font-size="16" font-weight="bold" fill="rgba(255,255,255,0.9)">بيزنس</text>
+  </g>
+
+  <!-- عناصر زخرفية عائمة -->
+  <g opacity="0.15" filter="url(#glow)">
+    <circle cx="100" cy="100" r="30" fill="url(#iconGradient)">
+      <animate attributeName="r" values="30;40;30" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.15;0.3;0.15" dur="3s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="412" cy="412" r="25" fill="url(#iconGradient)">
+      <animate attributeName="r" values="25;35;25" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.1;0.25;0.1" dur="4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="100" cy="412" r="20" fill="url(#iconGradient)">
+      <animate attributeName="r" values="20;30;20" dur="5s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- نص "مستقبل بيزنس" أسفل الأيقونة -->
+  <text x="256" y="470" text-anchor="middle" font-family="Tajawal, Amiri, Arial, sans-serif" font-size="24" font-weight="bold" fill="url(#iconGradient)" filter="url(#glow)">مستقبل بيزنس</text>
+  <text x="256" y="495" text-anchor="middle" font-family="Tajawal, Arial, sans-serif" font-size="14" fill="rgba(255,255,255,0.7)">نظام إدارة أعمال ذكي</text>
+</svg>

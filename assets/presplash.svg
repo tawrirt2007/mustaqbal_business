@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#050a10"/>
+      <stop offset="100%" stop-color="#0d1b2a"/>
+    </linearGradient>
+    <linearGradient id="iconGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#006D77"/>
+      <stop offset="50%" stop-color="#00A8A8"/>
+      <stop offset="100%" stop-color="#D4A537"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1080" height="1920" fill="url(#bgGradient)"/>
+
+  <!-- Central Icon -->
+  <g transform="translate(540, 600)" filter="url(#glow)">
+    <!-- Building/Shop Icon -->
+    <path d="M-180,80 L-180,-120 L-100,-160 L100,-160 L180,-120 L180,80 Z"
+          fill="url(#iconGrad)" stroke="rgba(255,255,255,0.2)" stroke-width="4"/>
+
+    <!-- Roof -->
+    <path d="M-180,-120 L0,-200 L180,-120" fill="rgba(212,175,55,0.9)"/>
+
+    <!-- Door -->
+    <rect x="-40" y="0" width="80" height="160" rx="10" fill="rgba(255,255,255,0.15)" stroke="rgba(212,175,55,0.5)" stroke-width="3"/>
+    <rect x="-10" y="40" width="20" height="120" rx="5" fill="rgba(212,175,55,0.8)"/>
+
+    <!-- Windows -->
+    <rect x="-120" y="-80" width="60" height="60" rx="6" fill="rgba(255,255,255,0.2)" stroke="rgba(212,175,55,0.5)" stroke-width="2"/>
+    <rect x="60" y="-80" width="60" height="60" rx="6" fill="rgba(255,255,255,0.2)" stroke="rgba(212,175,55,0.5)" stroke-width="2"/>
+    <rect x="-120" y="20" width="60" height="60" rx="6" fill="rgba(255,255,255,0.15)" stroke="rgba(212,175,55,0.3)" stroke-width="2"/>
+    <rect x="60" y="20" width="60" height="60" rx="6" fill="rgba(255,255,255,0.15)" stroke="rgba(212,175,55,0.3)" stroke-width="2"/>
+
+    <!-- Arabic "ب" for Business -->
+    <text x="0" y="60" text-anchor="middle" font-family="Tajawal, Amiri, Arial, sans-serif" font-size="160" font-weight="bold" fill="url(#gradIcon)">ب</text>
+    <text x="0" y="120" text-anchor="middle" font-family="Tajawal, Arial, sans-serif" font-size="32" font-weight="bold" fill="rgba(255,255,255,0.9)">بيزنس</text>
+
+    <!-- Gradient for icon -->
+    <defs>
+      <linearGradient id="gradIcon" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#D4A537"/>
+        <stop offset="50%" stop-color="#F4D03F"/>
+        <stop offset="100%" stop-color="#FFF8E1"/>
+      </linearGradient>
+    </defs>
+  </g>
+
+  <!-- Floating decorative elements -->
+  <g opacity="0.1" filter="url(#glow)">
+    <circle cx="200" cy="200" r="60" fill="url(#iconGrad)">
+      <animate attributeName="r" values="60;80;60" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.15;0.3;0.15" dur="3s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="880" cy="1720" r="50" fill="url(#iconGrad)">
+      <animate attributeName="r" values="50;70;50" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.1;0.25;0.1" dur="4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="200" cy="1720" r="40" fill="url(#iconGrad)">
+      <animate attributeName="r" values="40;60;40" dur="5s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- App Name -->
+  <text x="540" y="1400" text-anchor="middle" font-family="Tajawal, Amiri, Arial, sans-serif" font-size="48" font-weight="bold" fill="url(#iconGrad)" filter="url(#glow)">مستقبل بيزنس</text>
+  <text x="540" y="1500" text-anchor="middle" font-family="Tajawal, Arial, sans-serif" font-size="28" fill="rgba(255,255,255,0.7)">نظام إدارة أعمال ذكي</text>
+  <text x="540" y="1580" text-anchor="middle" font-family="Tajawal, Arial, sans-serif" font-size="20" fill="rgba(255,255,255,0.5)">مصمم للتجار والحرفيين المغاربة</text>
+
+  <!-- Gradient for icon -->
+  <defs>
+    <linearGradient id="iconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D4A537"/>
+      <stop offset="50%" stop-color="#F4D03F"/>
+      <stop offset="100%" stop-color="#FFF8E1"/>
+    </linearGradient>
+  </defs>
+</svg>

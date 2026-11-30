@@ -1,0 +1,130 @@
+name: Build Android APK/AAB
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:  # تشغيل يدوي
+
+jobs:
+  build:
+    name: Build APK & AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip openjdk-17-jdk python3-pip python3-venv \
+            autoconf libtool pkg-config zlib1g-dev libncurses5-dev \
+            libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake \
+            libltdl-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-{bad,base,good,ugly} \
+            gstreamer1.0-{omx,alsa} python3-dev build-essential \
+            libsqlite3-dev libbz2-dev libreadline-dev libssl-dev \
+            libffi-dev liblzma-dev libncursesw5-dev
+
+      - name: Cache Buildozer
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            ~/.cache/pip
+          key: buildozer-${{ runner.os }}-${{ hashFiles('requirements.txt', 'buildozer.spec') }}
+          restore-keys: |
+            buildozer-${{ runner.os }}-
+
+      - name: Install Buildozer
+        run: |
+          pip install --upgrade pip
+          pip install buildozer==1.6.0
+
+      - name: Create keystore (for release builds)
+        if: github.event_name != 'pull_request'
+        run: |
+          keytool -genkey -v -keystore mustaqbal.keystore \
+            -alias mustaqbal \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass ${{ secrets.KEYSTORE_PASSWORD }} \
+            -keypass ${{ secrets.KEY_PASSWORD }} \
+            -dname "CN=Mustaqbal Business, OU=Development, O=Mustaqbal, L=Nador, S=Oriental, C=MA" \
+            -noprompt
+
+      - name: Build Debug APK
+        run: |
+          buildozer android debug
+
+      - name: Build Release AAB
+        if: github.event_name != 'pull_request'
+        run: |
+          buildozer android release
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mustaqbal-business-debug-apk
+          path: bin/*.apk
+          retention-days: 30
+
+      - name: Upload Release AAB
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mustaqbal-business-release-aab
+          path: bin/*.aab
+          retention-days: 30
+
+      - name: Create Release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            bin/*.apk
+            bin/*.aab
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # وظيفة لتحويل SVG إلى PNG للأيقونات
+  prepare-assets:
+    name: Prepare Assets (SVG to PNG)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install imagemagick & inkscape
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick inkscape
+
+      - name: Convert icons
+        run: |
+          # أيقونة التطبيق (512x512)
+          inkscape assets/icons/icon.svg -w 512 -h 512 -o assets/icon.png
+
+          # Presplash (1080x1920)
+          inkscape assets/presplash.svg -w 1080 -h 1920 -o assets/presplash.png
+
+          # نسخ الخطوط
+          mkdir -p assets/fonts
+          cp mustaqbal_business/assets/fonts/Tajawal-*.ttf assets/fonts/
+
+      - name: Upload prepared assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: prepared-assets
+          path: assets/
+          retention-days: 1
